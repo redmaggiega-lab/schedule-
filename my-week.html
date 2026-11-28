@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My week</title>
+<style>
+:root{
+  --paper:#EEF2F7;
+  --line:#D3DCE8;
+  --ink:#2B2F4A;
+  --soft:#5E6585;
+  --plum:#7A4E8C;
+  --mint:#3F8F7A;
+  --card:#FFFFFF;
+  --chip:#E4DAF0;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#1C1F2E;
+    --line:#2E3348;
+    --ink:#E8E9F3;
+    --soft:#A6AAC4;
+    --plum:#C9A2DB;
+    --mint:#7CCDB5;
+    --card:#252A3C;
+    --chip:#3A3352;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  color:var(--ink);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px),
+    var(--paper);
+  min-height:100vh;
+}
+main{max-width:560px;margin:0 auto;padding:28px 18px 60px}
+h1{
+  font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;
+  font-size:2.4rem;font-weight:700;margin:0 0 4px;color:var(--plum);
+  transform:rotate(-1.5deg);
+}
+.sub{color:var(--soft);margin:0 0 22px;font-size:.95rem}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.days button{
+  flex:0 0 auto;border:2px solid var(--plum);background:transparent;color:var(--plum);
+  font:600 .95rem inherit;font-family:inherit;padding:8px 13px;border-radius:999px;cursor:pointer;
+}
+.days button[aria-pressed="true"]{background:var(--plum);color:var(--card)}
+.days button:focus-visible,.item input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.note{
+  background:var(--chip);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.92rem;
+}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border-radius:14px;overflow:hidden}
+.item{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item input{width:22px;height:22px;margin-top:1px;accent-color:var(--mint);flex:0 0 auto}
+.time{font-weight:700;min-width:62px;color:var(--plum);font-variant-numeric:tabular-nums}
+.what{flex:1}
+.what small{display:block;color:var(--soft);margin-top:2px}
+.item.habit .what{font-weight:600}
+.item.done .what{text-decoration:line-through;opacity:.55}
+.progress{margin-top:16px;color:var(--mint);font-weight:700;text-align:center}
+.tips{margin-top:26px;font-size:.93rem;color:var(--soft);line-height:1.5}
+.tips p{margin:0 0 6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>My week</h1>
+  <p class="sub">Tap a day. Check things off as you go. Missed one? Just pick back up.</p>
+  <div class="days" id="days" role="group" aria-label="Choose a day"></div>
+  <div id="note" class="note"></div>
+  <ul id="list"></ul>
+  <div class="progress" id="progress"></div>
+  <div class="tips">
+    <p>💜 Journal + prayer every night, even if it's one line.</p>
+    <p>📵 Phone in another room during homework.</p>
+    <p>📺 Shows come after homework, as your reward.</p>
+  </div>
+</main>
+<script>
+const morning = [
+  ["6:15","Wake up, brush teeth, get dressed","",true],
+  ["6:30","Breakfast + a short prayer or verse","",true],
+  ["7:00","Leave for school",""]
+];
+const night = (t1,t2,t3,oneLine) => [
+  [t1,"Shower + brush teeth","",true],
+  [t2,"Journal","" + (oneLine ? "Just 1 line tonight is fine" : "3 lines, end with a one-line prayer"),true],
+  [t3,"Lights out",""]
+];
+const longDay = {
+  note:"Long day! Keep tonight easy.",
+  items:[...morning,
+    ["7:30","Home, eat dinner",""],
+    ["8:00","Homework due tomorrow only","Set a 30–40 min timer"],
+    ["8:45","Rest and relax",""],
+    ...night("9:00","9:15","9:30",true)]
+};
+const shortDay = (fri) => ({
+  note: fri ? "Friday! Light homework, then enjoy your night." : "Home early, so homework first, then free time.",
+  items:[...morning,
+    ["4:15","Snack and a break","You earned it"],
+    ["4:45", fri ? "Quick homework check" : "Homework", fri ? "20–30 min, finish anything small" : "Timer on, phone away"],
+    ["5:30","Free time","Shows, hobbies, family"],
+    ["6:30","Dinner",""],
+    ["7:30","Hobby time","Pick one thing you love"],
+    ...(fri ? night("10:00","10:15","10:30") : night("9:00","9:15","9:30"))]
+});
+const week = {
+  Mon: longDay,
+  Tue: shortDay(false),
+  Wed: longDay,
+  Thu: shortDay(false),
+  Fri: shortDay(true),
+  Sat: {note:"Free day! One study block, then have fun.", items:[
+    ["8:30","Wake up, brush teeth","",true],
+    ["9:00","Breakfast + prayer","",true],
+    ["10:00","Study or homework","45 min, then you're done"],
+    ["11:00","Free time","Hobbies, friends, family"],
+    ["6:00","Dinner",""],
+    ["7:00","Fun evening",""],
+    ...night("10:00","10:15","10:30")]},
+  Sun: {note:"Get ready for the week ahead.", items:[
+    ["8:30","Wake up, brush teeth","",true],
+    ["9:30","Church or quiet time with God","",true],
+    ["1:00","Study for upcoming tests","30 min"],
+    ["1:30","Pack bag for Monday",""],
+    ["2:00","Free time",""],
+    ["7:30","Read back over this week's journal","Notice any patterns?",true],
+    ...night("9:00","9:15","9:30")]}
+};
+const order = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const done = {};
+const daysEl = document.getElementById("days");
+const today = order[(new Date().getDay()+6)%7];
+let current = today;
+
+function render(){
+  daysEl.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.d===current));
+  const d = week[current];
+  document.getElementById("note").textContent = d.note;
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  done[current] = done[current] || {};
+  d.items.forEach((it,i)=>{
+    const [time,what,sub,habit] = it;
+    const li = document.createElement("li");
+    li.className = "item" + (habit?" habit":"") + (done[current][i]?" done":"");
+    const id = current+"-"+i;
+    li.innerHTML = `<input type="checkbox" id="${id}" ${done[current][i]?"checked":""}>
+      <span class="time">${time}</span>
+      <label class="what" for="${id}">${what}${sub?`<small>${sub}</small>`:""}</label>`;
+    li.querySelector("input").addEventListener("change",e=>{done[current][i]=e.target.checked;render();});
+    list.appendChild(li);
+  });
+  const n = Object.values(done[current]).filter(Boolean).length;
+  document.getElementById("progress").textContent = n ? `${n} of ${d.items.length} done ✨` : "";
+}
+order.forEach(d=>{
+  const b = document.createElement("button");
+  b.textContent = d + (d===today ? " •" : "");
+  b.dataset.d = d;
+  b.addEventListener("click",()=>{current=d;render();});
+  daysEl.appendChild(b);
+});
+render();
+</script>
+</body>
+</html>
