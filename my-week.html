@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My week</title>
+<style>
+:root{
+  --paper:#EEF2F7;
+  --line:#D3DCE8;
+  --ink:#2B2F4A;
+  --soft:#5E6585;
+  --plum:#7A4E8C;
+  --mint:#3F8F7A;
+  --card:#FFFFFF;
+  --chip:#E4DAF0;
+  --onplum:#FFFFFF;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#1C1F2E;
+    --line:#2E3348;
+    --ink:#E8E9F3;
+    --soft:#A6AAC4;
+    --plum:#C9A2DB;
+    --mint:#7CCDB5;
+    --card:#252A3C;
+    --chip:#3A3352;
+    --onplum:#1C1F2E;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  color:var(--ink);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px),
+    var(--paper);
+  min-height:100vh;
+}
+main{max-width:560px;margin:0 auto;padding:28px 18px 60px}
+h1{
+  font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;
+  font-size:2.4rem;font-weight:700;margin:0 0 4px;color:var(--plum);
+  transform:rotate(-1.5deg);
+}
+.sub{color:var(--soft);margin:0 0 22px;font-size:.95rem}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.days button{
+  flex:0 0 auto;border:2px solid var(--plum);background:transparent;color:var(--plum);
+  font-weight:600;font-size:.95rem;font-family:inherit;padding:8px 13px;border-radius:999px;cursor:pointer;
+}
+.days button[aria-pressed="true"]{background:var(--plum);color:var(--onplum)}
+button:focus-visible,.item input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.note{background:var(--chip);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.92rem}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border-radius:14px;overflow:hidden}
+.item{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item input{width:22px;height:22px;margin-top:1px;accent-color:var(--mint);flex:0 0 auto}
+.time{font-weight:700;min-width:52px;color:var(--plum);font-variant-numeric:tabular-nums}
+.body{flex:1;min-width:0}
+.what small{display:block;color:var(--soft);margin-top:2px}
+.item.habit .what{font-weight:600}
+.item.done .what{text-decoration:line-through;opacity:.55}
+.timer{display:flex;align-items:center;gap:8px;margin-top:8px}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;color:var(--soft);min-width:54px}
+.item.running .clock{color:var(--mint)}
+.item.paused .clock{color:var(--plum)}
+.tbtn{
+  border:2px solid var(--mint);background:transparent;color:var(--mint);border-radius:999px;
+  padding:4px 12px;font-weight:700;font-size:.85rem;font-family:inherit;cursor:pointer;
+}
+.item.running .tbtn.go{background:var(--mint);color:var(--card)}
+.tbtn.reset{border-color:var(--line);color:var(--soft)}
+.bar{height:4px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--mint);width:0}
+.tag{font-size:.8rem;color:var(--plum);font-weight:600}
+.now{
+  position:sticky;top:8px;z-index:5;background:var(--plum);color:var(--onplum);border-radius:14px;
+  padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;
+}
+.now[hidden]{display:none}
+.now .nl{flex:1;font-size:.9rem}
+.now .nl b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.now button{background:var(--onplum);color:var(--plum);border:0;border-radius:999px;padding:8px 14px;font-weight:700;font-family:inherit;cursor:pointer}
+.progress{margin-top:16px;color:var(--mint);font-weight:700;text-align:center}
+.tips{margin-top:26px;font-size:.93rem;color:var(--soft);line-height:1.5}
+.tips p{margin:0 0 6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>My week</h1>
+  <p class="sub">Tap a day. Start a timer for each part, and pause it if you get pulled away for chores.</p>
+  <div class="days" id="days" role="group" aria-label="Choose a day"></div>
+  <div class="now" id="now" hidden aria-live="polite">
+    <div class="nl"><span id="nowWhat"></span><b id="nowClock"></b></div>
+    <button id="nowBtn">Pause</button>
+  </div>
+  <div id="note" class="note"></div>
+  <ul id="list"></ul>
+  <div class="progress" id="progress"></div>
+  <div class="tips">
+    <p>⏸ Need to do chores? Hit pause. Your time waits for you.</p>
+    <p>💜 Journal + prayer every night, even if it's one line.</p>
+    <p>📵 Phone in another room during homework.</p>
+    <p>📺 Shows come after homework, as your reward.</p>
+  </div>
+</main>
+<script>
+// [time, what, sub, habit, minutes]
+const morning = [
+  ["6:15","Wake up, brush teeth, get dressed","",true,15],
+  ["6:30","Breakfast + a short prayer or verse","",true,30],
+  ["7:00","Leave for school","",false,0]
+];
+const night = (t1,t2,t3,oneLine) => [
+  [t1,"Shower + brush teeth","",true,15],
+  [t2,"Journal", oneLine ? "Just 1 line tonight is fine" : "3 lines, end with a one-line prayer",true,10],
+  [t3,"Lights out","",false,0]
+];
+const longDay = {
+  note:"Long day! Keep tonight easy.",
+  items:[...morning,
+    ["7:30","Home, eat dinner","",false,30],
+    ["8:00","Homework due tomorrow only","Phone away",false,40],
+    ["8:45","Rest and relax","",false,15],
+    ...night("9:00","9:15","9:30",true)]
+};
+const shortDay = (fri) => ({
+  note: fri ? "Friday! Light homework, then enjoy your night." : "Home early, so homework first, then free time.",
+  items:[...morning,
+    ["4:15","Snack and a break","You earned it",false,30],
+    ["4:45", fri ? "Quick homework check" : "Homework", fri ? "Finish anything small" : "Phone away",false, fri ? 25 : 45],
+    ["5:30","Free time","Shows, hobbies, family",false,60],
+    ["6:30","Dinner","",false,60],
+    ["7:30","Hobby time","Pick one thing you love",false,90],
+    ...(fri ? night("10:00","10:15","10:30") : night("9:00","9:15","9:30"))]
+});
+const week = {
+  Mon: longDay, Tue: shortDay(false), Wed: longDay, Thu: shortDay(false), Fri: shortDay(true),
+  Sat: {note:"Free day! One study block, then have fun.", items:[
+    ["8:30","Wake up, brush teeth","",true,30],
+    ["9:00","Breakfast + prayer","",true,60],
+    ["10:00","Study or homework","45 min, then you're done",false,45],
+    ["11:00","Free time","Hobbies, friends, family",false,0],
+    ["6:00","Dinner","",false,60],
+    ["7:00","Fun evening","",false,0],
+    ...night("10:00","10:15","10:30")]},
+  Sun: {note:"Get ready for the week ahead.", items:[
+    ["8:30","Wake up, brush teeth","",true,30],
+    ["9:30","Church or quiet time with God","",true,0],
+    ["1:00","Study for upcoming tests","",false,30],
+    ["1:30","Pack bag for Monday","",false,15],
+    ["2:00","Free time","",false,0],
+    ["7:30","Read back over this week's journal","Notice any patterns?",true,15],
+    ...night("9:00","9:15","9:30")]}
+};
+const order = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const today = order[(new Date().getDay()+6)%7];
+let current = today;
+const done = {};     // done[day][i]
+const timers = {};   // timers["Day-i"] = {total, left, end, running}
+let activeKey = null;
+
+const fmt = s => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s/60), r = s%60; return m + ":" + String(r).padStart(2,"0"); };
+function getT(day,i){
+  const key = day+"-"+i, mins = week[day].items[i][4];
+  if(!timers[key]) timers[key] = {total:mins*60, left:mins*60, end:0, running:false};
+  return timers[key];
+}
+function leftNow(t){ return t.running ? (t.end - Date.now())/1000 : t.left; }
+
+function pause(key){
+  const t = timers[key]; if(!t || !t.running) return;
+  t.left = leftNow(t); t.running = false;
+  if(activeKey === key) activeKey = null;
+}
+function start(day,i){
+  const key = day+"-"+i, t = getT(day,i);
+  if(activeKey && activeKey !== key) pause(activeKey);   // only one timer at a time
+  if(t.left <= 0) t.left = t.total;
+  t.end = Date.now() + t.left*1000; t.running = true; activeKey = key;
+}
+function reset(day,i){
+  const key = day+"-"+i, t = getT(day,i);
+  t.running = false; t.left = t.total; if(activeKey === key) activeKey = null;
+}
+function chime(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    [880,1175,1320].forEach((f,n)=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+      const t0 = ctx.currentTime + n*0.22;
+      g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.3,t0+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+0.4);
+      o.start(t0); o.stop(t0+0.45);
+    });
+  }catch(e){}
+  if(navigator.vibrate) navigator.vibrate([200,100,200]);
+}
+
+const daysEl = document.getElementById("days");
+order.forEach(d=>{
+  const b = document.createElement("button");
+  b.textContent = d + (d===today ? " •" : "");
+  b.dataset.d = d;
+  b.addEventListener("click",()=>{current=d;render();});
+  daysEl.appendChild(b);
+});
+
+function render(){
+  daysEl.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.d===current));
+  const d = week[current];
+  document.getElementById("note").textContent = d.note;
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  done[current] = done[current] || {};
+  d.items.forEach((it,i)=>{
+    const [time,what,sub,habit,mins] = it;
+    const id = current+"-"+i;
+    const li = document.createElement("li");
+    li.className = "item" + (habit?" habit":"") + (done[current][i]?" done":"");
+    li.dataset.key = id;
+    li.innerHTML = `<input type="checkbox" id="${id}" ${done[current][i]?"checked":""}>
+      <span class="time">${time}</span>
+      <div class="body">
+        <label class="what" for="${id}">${what}${sub?`<small>${sub}</small>`:""}</label>
+        ${mins ? `<div class="timer">
+          <span class="clock"></span>
+          <button class="tbtn go"></button>
+          <button class="tbtn reset" aria-label="Reset timer">Reset</button>
+          <span class="tag"></span>
+        </div><div class="bar"><span></span></div>` : ""}
+      </div>`;
+    li.querySelector("input").addEventListener("change",e=>{done[current][i]=e.target.checked;render();});
+    if(mins){
+      li.querySelector(".go").addEventListener("click",()=>{
+        const t = getT(current,i);
+        t.running ? pause(id) : start(current,i);
+        tick();
+      });
+      li.querySelector(".reset").addEventListener("click",()=>{reset(current,i);tick();});
+    }
+    list.appendChild(li);
+  });
+  const n = Object.values(done[current]).filter(Boolean).length;
+  document.getElementById("progress").textContent = n ? `${n} of ${d.items.length} done ✨` : "";
+  tick();
+}
+
+function tick(){
+  // finish any timer that hit zero
+  Object.entries(timers).forEach(([key,t])=>{
+    if(t.running && leftNow(t) <= 0){
+      t.running = false; t.left = 0; if(activeKey===key) activeKey = null;
+      const [day,i] = key.split("-");
+      done[day] = done[day] || {}; done[day][i] = true;
+      chime();
+      if(day === current){ render(); return; }
+    }
+  });
+  // update visible rows
+  document.querySelectorAll(".item[data-key]").forEach(li=>{
+    const key = li.dataset.key, [day,i] = key.split("-");
+    if(!week[day].items[i][4]) return;
+    const t = getT(day,+i), left = leftNow(t);
+    li.classList.toggle("running", t.running);
+    li.classList.toggle("paused", !t.running && left>0 && left<t.total);
+    li.querySelector(".clock").textContent = fmt(left);
+    li.querySelector(".go").textContent = t.running ? "Pause" : (left<t.total && left>0 ? "Resume" : "Start");
+    li.querySelector(".tag").textContent = !t.running && left>0 && left<t.total ? "paused" : (left<=0 ? "time's up!" : "");
+    li.querySelector(".bar span").style.width = (100*(1-left/t.total)) + "%";
+  });
+  // sticky "now running" bar
+  const now = document.getElementById("now");
+  if(activeKey){
+    const [day,i] = activeKey.split("-");
+    now.hidden = false;
+    document.getElementById("nowWhat").textContent = (day!==current? day+": ":"") + week[day].items[i][1];
+    document.getElementById("nowClock").textContent = fmt(leftNow(timers[activeKey]));
+  } else now.hidden = true;
+}
+document.getElementById("nowBtn").addEventListener("click",()=>{ if(activeKey){ pause(activeKey); tick(); } });
+setInterval(tick, 500);
+render();
+</script>
+</body>
+</html>
